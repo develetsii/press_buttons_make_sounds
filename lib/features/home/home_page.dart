@@ -8,12 +8,8 @@ class HomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    
-    
-
-
     return Scaffold(
-      body: Consumer<SoundButtonViewModel> (
+      body: Consumer<SoundButtonViewModel>(
         builder: (context, viewModel, child) {
           if (viewModel.isLoading) {
             return const Center(child: CircularProgressIndicator());
@@ -34,32 +30,40 @@ class HomePage extends StatelessWidget {
               ),
             );
           }
-          if (viewModel.buttons.isEmpty){
-            return const Scaffold(
-              body: SafeArea(child: Center(child: Text('No sound buttons yet.'))),
-            );  
+          final enabledButtons = viewModel.buttons.where(
+            (button) => button.isEnabled,
+          );
+          final visibleButtons = [
+            ...enabledButtons.where((button) => button.isFavorite),
+            ...enabledButtons.where((button) => !button.isFavorite),
+          ];
+          if (visibleButtons.isEmpty) {
+            return Center(
+              child: Text(
+                viewModel.buttons.isEmpty
+                    ? 'No sound buttons yet.'
+                    : 'No visible sound buttons.',
+              ),
+            );
           }
           return SafeArea(
             child: GridView.builder(
-              itemCount: viewModel.buttons.length, 
+              itemCount: visibleButtons.length,
               padding: const EdgeInsets.all(18.0),
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3,
-                  crossAxisSpacing: 10.0,  // Espacio horizontal entre columnas
-                  mainAxisSpacing: 10.0,   // Espacio vertical entre filas
-                  childAspectRatio: 1.0
-
+                crossAxisCount: 3,
+                crossAxisSpacing: 10.0, // Espacio horizontal entre columnas
+                mainAxisSpacing: 10.0, // Espacio vertical entre filas
+                childAspectRatio: 1.0,
+              ),
+              itemBuilder: (context, index) {
+                final button = visibleButtons[index];
+                return SoundButton(button: button);
+              },
             ),
-            itemBuilder: (context, index) {
-              final button = viewModel.buttons[index];
-              return SoundButton(
-                button: button,
-              );
-            },
-
-            )
           );
-      }
-    ));
+        },
+      ),
+    );
   }
 }
