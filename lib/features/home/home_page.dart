@@ -8,14 +8,10 @@ class HomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    
-    
-
-
     return Scaffold(
       body: Consumer<SoundButtonViewModel> (
         builder: (context, viewModel, child) {
-          if (viewModel.isLoading) {
+          if (viewModel.isLoading && viewModel.buttons.isEmpty) {
             return const Center(child: CircularProgressIndicator());
           }
 
