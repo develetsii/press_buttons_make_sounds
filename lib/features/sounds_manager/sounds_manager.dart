@@ -26,68 +26,127 @@ class _SoundManagerPageState extends State<SoundManagerPage> {
     final formKey = GlobalKey<FormState>();
     final nameController = TextEditingController(text: button?.name ?? '');
     final pathController = TextEditingController(text: button?.audioPath ?? '');
+    const buttonColors = [Colors.deepPurple, Colors.red, Colors.green, Colors.blue];
+    var selectedColor = buttonColors.firstWhere(
+      (color) => color.toARGB32() == button?.color,
+      orElse: () => Colors.deepPurple,
+    );
 
     try {
       final result = await showDialog<SoundButtonModel>(
         context: context,
         builder: (dialogContext) {
-          return AlertDialog(
-            title: Text(
-              button == null ? 'New sound button' : 'Edit sound button',
-            ),
-            content: Form(
-              key: formKey,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextFormField(
-                    controller: nameController,
-                    decoration: const InputDecoration(labelText: 'Name'),
-                    validator: (value) {
-                      if (value == null || value.trim().isEmpty) {
-                        return 'Enter a name.';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: pathController,
-                    decoration: const InputDecoration(
-                      labelText: 'Audio path',
-                      hintText: 'assets/sounds/applause.mp3',
+          return StatefulBuilder(
+            builder: (dialogContext, setDialogState) => AlertDialog(
+              title: Text(
+                button == null ? 'New sound button' : 'Edit sound button',
+              ),
+              content: Form(
+                key: formKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextFormField(
+                      controller: nameController,
+                      decoration: const InputDecoration(labelText: 'Name'),
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return 'Enter a name.';
+                        }
+                        return null;
+                      },
                     ),
-                    validator: (value) {
-                      if (value == null || value.trim().isEmpty) {
-                        return 'Enter an audio path.';
-                      }
-                      return null;
-                    },
-                  ),
-                ],
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: pathController,
+                      decoration: const InputDecoration(
+                        labelText: 'Audio path',
+                        hintText: 'assets/sounds/applause.mp3',
+                      ),
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return 'Enter an audio path.';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    InputDecorator(
+                      decoration: const InputDecoration(
+                        labelText: 'Button color',
+                      ),
+                      child: Row(
+                        children: buttonColors.map((color) {
+                          final isSelected = selectedColor == color;
+
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 12),
+                            child: Tooltip(
+                              message: switch (color) {
+                                Colors.deepPurple => 'Deep Purple',
+                                Colors.red => 'Red',
+                                Colors.green => 'Green',
+                                _ => 'Blue',
+                              },
+                              child: Semantics(
+                                button: true,
+                                selected: isSelected,
+                                child: InkResponse(
+                                  onTap: () { setDialogState(() { selectedColor = color; }); },
+                                  radius: 20,
+                                  child: Container(
+                                    width: 28,
+                                    height: 28,
+                                    decoration: BoxDecoration(
+                                      color: color,
+                                      shape: BoxShape.circle,
+                                      border: isSelected
+                                          ? Border.all(
+                                              color: Theme.of( dialogContext,).colorScheme.onSurface,
+                                              width: 2,
+                                            )
+                                          : null,
+                                    ),
+                                    child: isSelected
+                                        ? const Icon(
+                                            Icons.check,
+                                            color: Colors.white,
+                                            size: 16,
+                                          )
+                                        : null,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                  ],
+                ),
               ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  onPressed: () {
+                    if (!formKey.currentState!.validate()) return;
+
+                    final name = nameController.text.trim();
+                    final audioPath = pathController.text.trim();
+
+                    final updatedButton = button == null
+                        ? SoundButtonModel( name: name, audioPath: audioPath, color: selectedColor.toARGB32(),)
+                        : button.copyWith( name: name, audioPath: audioPath, color: selectedColor.toARGB32(),);
+
+                    Navigator.pop(dialogContext, updatedButton);
+                  },
+                  child: const Text('Save'),
+                ),
+              ],
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('Cancel'),
-              ),
-              FilledButton(
-                onPressed: () {
-                  if (!formKey.currentState!.validate()) return;
-
-                  final name = nameController.text.trim();
-                  final audioPath = pathController.text.trim();
-
-                  final updatedButton = button == null
-                      ? SoundButtonModel(name: name, audioPath: audioPath)
-                      : button.copyWith(name: name, audioPath: audioPath);
-
-                  Navigator.pop(dialogContext, updatedButton);
-                },
-                child: const Text('Save'),
-              ),
-            ],
           );
         },
       );
