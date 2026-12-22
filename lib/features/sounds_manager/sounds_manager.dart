@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:press_buttons_make_sounds/data/services/sound_button.serv.dart';
 import 'package:press_buttons_make_sounds/domain/models/sound_button.model.dart';
+import 'package:press_buttons_make_sounds/features/create_sound_dialog/create_sound_dialog.dart';
 import 'package:provider/provider.dart';
 
 class SoundManagerPage extends StatefulWidget {
@@ -20,99 +21,6 @@ class _SoundManagerPageState extends State<SoundManagerPage> {
         context.read<SoundButtonViewModel>().loadButtons();
       }
     });
-  }
-
-  Future<void> _showButtonDialog({SoundButtonModel? button}) async {
-    final formKey = GlobalKey<FormState>();
-    final nameController = TextEditingController(text: button?.name ?? '');
-    final pathController = TextEditingController(text: button?.audioPath ?? '');
-
-    try {
-      final result = await showDialog<SoundButtonModel>(
-        context: context,
-        builder: (dialogContext) {
-          return AlertDialog(
-            title: Text(
-              button == null ? 'New sound button' : 'Edit sound button',
-            ),
-            content: Form(
-              key: formKey,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextFormField(
-                    controller: nameController,
-                    decoration: const InputDecoration(labelText: 'Name'),
-                    validator: (value) {
-                      if (value == null || value.trim().isEmpty) {
-                        return 'Enter a name.';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: pathController,
-                    decoration: const InputDecoration(
-                      labelText: 'Audio path',
-                      hintText: 'assets/sounds/applause.mp3',
-                    ),
-                    validator: (value) {
-                      if (value == null || value.trim().isEmpty) {
-                        return 'Enter an audio path.';
-                      }
-                      return null;
-                    },
-                  ),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('Cancel'),
-              ),
-              FilledButton(
-                onPressed: () {
-                  if (!formKey.currentState!.validate()) return;
-
-                  final name = nameController.text.trim();
-                  final audioPath = pathController.text.trim();
-
-                  final updatedButton = button == null
-                      ? SoundButtonModel(name: name, audioPath: audioPath)
-                      : button.copyWith(name: name, audioPath: audioPath);
-
-                  Navigator.pop(dialogContext, updatedButton);
-                },
-                child: const Text('Save'),
-              ),
-            ],
-          );
-        },
-      );
-
-      if (!mounted || result == null) return;
-
-      final viewModel = context.read<SoundButtonViewModel>();
-
-      try {
-        if (button == null) {
-          await viewModel.addButton(result);
-        } else {
-          await viewModel.editButton(result);
-        }
-      } catch (_) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Could not save the sound button.')),
-          );
-        }
-      }
-    } finally {
-      nameController.dispose();
-      pathController.dispose();
-    }
   }
 
   Future<void> _deleteButton(SoundButtonModel button) async {
@@ -154,10 +62,6 @@ class _SoundManagerPageState extends State<SoundManagerPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Soundboard')),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => _showButtonDialog(),
-        child: const Icon(Icons.add),
-      ),
       body: Consumer<SoundButtonViewModel>(
         builder: (context, viewModel, child) {
           if (viewModel.isLoading) {
@@ -228,7 +132,7 @@ class _SoundManagerPageState extends State<SoundManagerPage> {
                       tooltip: 'Edit',
                       icon: const Icon(Icons.edit_outlined),
                       onPressed: () {
-                        _showButtonDialog(button: button);
+                        showCreateSoundDialog(context, button: button);
                       },
                     ),
                     IconButton(
