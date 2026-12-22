@@ -11,16 +11,6 @@ class SoundManagerPage extends StatefulWidget {
 }
 
 class _SoundManagerPageState extends State<SoundManagerPage> {
-  @override
-  void initState() {
-    super.initState();
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        context.read<SoundButtonViewModel>().loadButtons();
-      }
-    });
-  }
 
   Future<void> _showButtonDialog({SoundButtonModel? button}) async {
     final formKey = GlobalKey<FormState>();

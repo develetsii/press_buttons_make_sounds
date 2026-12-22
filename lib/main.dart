@@ -20,7 +20,7 @@ class SoundboardApp extends StatelessWidget {
     final repository = SoundButtonRepository(AppDatabase.instance.database);
 
     return ChangeNotifierProvider(
-      create: (_) => SoundButtonViewModel(repository),
+      create: (_) => SoundButtonViewModel(repository)..loadButtons(),
       child: MaterialApp(
         title: 'Soundboard',
         debugShowCheckedModeBanner: false,
